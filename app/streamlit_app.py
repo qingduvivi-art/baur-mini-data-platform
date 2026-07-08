@@ -86,11 +86,11 @@ st.markdown(
     .diagram-box {
         border: 2px solid #d9d9d9;
         border-radius: 14px;
-        padding: 18px;
-        margin: 8px;
+        padding: 28px;
+        margin: 12px;
         text-align: center;
-        font-size: 21px;
-        font-weight: 600;
+        font-size: 28px;
+        font-weight: 700;
         background-color: #f8f9fa;
     }
 

@@ -220,11 +220,10 @@ Validation results are stored in the **dq_results** table and visualized in the 
 Interactive Streamlit dashboard including:
 
 * Pipeline Overview
-* Business KPIs
+* Data Quality Monitoring
 * Revenue Trends
 * Product Analysis
 * Customer Analysis
-* Data Quality Monitoring
 * Data Vault Overview
 * Star Schema Overview
 
