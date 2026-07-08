@@ -25,8 +25,6 @@ The complete pipeline covers:
 
 ## Architecture
 
-> *(Architecture diagram will be added here)*
-
 ```
 CSV Files
     │

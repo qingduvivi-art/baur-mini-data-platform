@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: baur-mini-data-platform
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: baur-mini-data-platform
+
+  template:
+    metadata:
+      labels:
+        app: baur-mini-data-platform
+
+    spec:
+      containers:
+        - name: dashboard
+          image: baur-mini-data-platform:latest
+
+          ports:
+            - containerPort: 8501
