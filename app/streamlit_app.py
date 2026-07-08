@@ -44,8 +44,80 @@ st.set_page_config(
     layout="wide",
 )
 
-st.title("Mini E-Commerce Data Platform")
-st.caption("ETL | Data Vault | Star Schema | Data Quality | Reporting")
+st.markdown(
+    """
+    <style>
+    html, body, [class*="css"] {
+        font-size: 20px;
+    }
+
+    .main-title {
+        font-size: 44px;
+        font-weight: 800;
+        margin-bottom: 5px;
+    }
+
+    .subtitle {
+        font-size: 24px;
+        color: #666666;
+        margin-bottom: 30px;
+    }
+
+    h1 {
+        font-size: 38px !important;
+    }
+
+    h2 {
+        font-size: 32px !important;
+    }
+
+    h3 {
+        font-size: 26px !important;
+    }
+
+    [data-testid="stMetricValue"] {
+        font-size: 34px;
+    }
+
+    [data-testid="stMetricLabel"] {
+        font-size: 20px;
+    }
+
+    .diagram-box {
+        border: 2px solid #d9d9d9;
+        border-radius: 14px;
+        padding: 18px;
+        margin: 8px;
+        text-align: center;
+        font-size: 21px;
+        font-weight: 600;
+        background-color: #f8f9fa;
+    }
+
+    .diagram-arrow {
+        text-align: center;
+        font-size: 30px;
+        font-weight: 800;
+        margin: 0px;
+    }
+
+    .small-note {
+        font-size: 18px;
+        color: #666666;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+st.markdown(
+    """
+    <div class="main-title">Mini E-Commerce Data Platform</div>
+    <div class="subtitle">ETL | Data Vault | Star Schema | Data Quality | Reporting</div>
+    """,
+    unsafe_allow_html=True,
+)
 
 fact_sales, dim_product, dim_customer, dim_date, dq_results = load_data()
 
@@ -56,17 +128,22 @@ fact_sales, dim_product, dim_customer, dim_date, dq_results = load_data()
 
 st.header("1. Pipeline Overview")
 
-col1, col2, col3, col4 = st.columns(4)
+col1, col2, col3, col4, col5 = st.columns(5)
 
 total_orders = fact_sales["order_hk"].nunique()
 total_revenue = fact_sales["revenue"].sum()
 total_customers = dim_customer["customer_hk"].nunique()
 total_products = dim_product["product_hk"].nunique()
 
+date_range_start = pd.to_datetime(dim_date["date"]).min().strftime("%Y-%m")
+date_range_end = pd.to_datetime(dim_date["date"]).max().strftime("%Y-%m")
+date_range = f"{date_range_start} to {date_range_end}"
+
 col1.metric("Orders", f"{total_orders:,}")
-col2.metric("Revenue", f"{total_revenue:,.2f}")
+col2.metric("Revenue (R$)", f"R$ {total_revenue:,.2f}")
 col3.metric("Customers", f"{total_customers:,}")
 col4.metric("Products", f"{total_products:,}")
+col5.metric("Date Range", date_range)
 
 
 # -----------------------------
@@ -85,7 +162,7 @@ dq_col1.metric("Passed Checks", int(passed_checks))
 dq_col2.metric("Failed Checks", int(failed_checks))
 dq_col3.metric("Failed Rows", int(total_failed_rows))
 
-st.dataframe(dq_results, use_container_width=True)
+st.table(dq_results)
 
 
 # -----------------------------
@@ -121,6 +198,13 @@ fig_month = px.line(
     markers=True,
 )
 
+fig_month.update_layout(
+    title_font_size=26,
+    font=dict(size=18),
+    xaxis_title="Month",
+    yaxis_title="Revenue",
+)
+
 st.plotly_chart(fig_month, use_container_width=True)
 
 
@@ -142,6 +226,13 @@ fig_category = px.bar(
     title="Top 10 Product Categories by Revenue",
 )
 
+fig_category.update_layout(
+    title_font_size=24,
+    font=dict(size=17),
+    xaxis_title="Revenue",
+    yaxis_title="Product Category",
+)
+
 chart_col1.plotly_chart(fig_category, use_container_width=True)
 
 
@@ -158,6 +249,13 @@ fig_state = px.bar(
     x="customer_state",
     y="revenue",
     title="Top 10 Customer States by Revenue",
+)
+
+fig_state.update_layout(
+    title_font_size=24,
+    font=dict(size=17),
+    xaxis_title="Customer State",
+    yaxis_title="Revenue",
 )
 
 chart_col2.plotly_chart(fig_state, use_container_width=True)
@@ -177,75 +275,110 @@ fig_status = px.pie(
     title="Order Status Distribution",
 )
 
+fig_status.update_layout(
+    title_font_size=26,
+    font=dict(size=18),
+)
+
 st.plotly_chart(fig_status, use_container_width=True)
 
 
 # -----------------------------
-# 5. Data Model Explanation
+# 5. Data Warehouse Design
 # -----------------------------
 
 st.header("4. Data Warehouse Design")
 
 tab1, tab2, tab3 = st.tabs(
-    ["Data Vault", "Star Schema", "Sample Tables"]
+    ["Data Vault Model", "Star Schema Model", "Sample Tables"]
 )
+
 
 with tab1:
     st.subheader("Data Vault Layer")
 
     st.markdown(
         """
+        <p class="small-note">
         The Data Vault layer separates stable business keys, relationships and descriptive attributes.
-
-        **Hubs**
-        - `hub_customer`
-        - `hub_order`
-        - `hub_product`
-        - `hub_seller`
-
-        **Links**
-        - `link_order_customer`
-        - `link_order_product`
-        - `link_product_seller`
-
-        **Satellites**
-        - `sat_customer`
-        - `sat_order`
-        - `sat_product`
-        - `sat_seller`
-
-        Hash keys such as `customer_hk`, `order_hk`, `product_hk` and `seller_hk`
-        are used to connect the Data Vault entities.
-        """
+        Hash keys are used to connect hubs, links and satellites.
+        </p>
+        """,
+        unsafe_allow_html=True,
     )
+
+    dv_col1, dv_col2, dv_col3 = st.columns(3)
+
+    with dv_col1:
+        st.markdown('<div class="diagram-box">hub_customer<br>customer_hk</div>', unsafe_allow_html=True)
+        st.markdown('<div class="diagram-arrow">↓</div>', unsafe_allow_html=True)
+        st.markdown('<div class="diagram-box">sat_customer<br>city, state</div>', unsafe_allow_html=True)
+
+    with dv_col2:
+        st.markdown('<div class="diagram-box">hub_order<br>order_hk</div>', unsafe_allow_html=True)
+        st.markdown('<div class="diagram-arrow">↓</div>', unsafe_allow_html=True)
+        st.markdown('<div class="diagram-box">sat_order<br>status, dates</div>', unsafe_allow_html=True)
+
+    with dv_col3:
+        st.markdown('<div class="diagram-box">hub_product<br>product_hk</div>', unsafe_allow_html=True)
+        st.markdown('<div class="diagram-arrow">↓</div>', unsafe_allow_html=True)
+        st.markdown('<div class="diagram-box">sat_product<br>category, size</div>', unsafe_allow_html=True)
+
+    st.markdown("### Core Links")
+
+    link_col1, link_col2, link_col3 = st.columns(3)
+
+    with link_col1:
+        st.markdown('<div class="diagram-box">link_order_customer<br>order_hk + customer_hk</div>', unsafe_allow_html=True)
+
+    with link_col2:
+        st.markdown('<div class="diagram-box">link_order_product<br>order_hk + product_hk</div>', unsafe_allow_html=True)
+
+    with link_col3:
+        st.markdown('<div class="diagram-box">link_product_seller<br>product_hk + seller_hk</div>', unsafe_allow_html=True)
+
 
 with tab2:
     st.subheader("Star Schema Layer")
 
     st.markdown(
         """
-        The Star Schema provides a reporting-ready data model.
-
-        **Fact Table**
-        - `fact_sales`
-
-        **Dimensions**
-        - `dim_customer`
-        - `dim_product`
-        - `dim_seller`
-        - `dim_date`
-
-        The fact table stores measures such as `price`, `freight_value`, `revenue`
-        and `payment_value`. Dimensions provide descriptive context for reporting.
-        """
+        <p class="small-note">
+        The Star Schema provides a reporting-ready model. The fact table stores business measures,
+        while dimensions provide descriptive context for analysis.
+        </p>
+        """,
+        unsafe_allow_html=True,
     )
+
+    top_left, top_center, top_right = st.columns(3)
+
+    with top_center:
+        st.markdown('<div class="diagram-box">dim_date<br>date_id, year_month</div>', unsafe_allow_html=True)
+
+    mid_left, mid_center, mid_right = st.columns(3)
+
+    with mid_left:
+        st.markdown('<div class="diagram-box">dim_customer<br>customer_hk, city, state</div>', unsafe_allow_html=True)
+
+    with mid_center:
+        st.markdown('<div class="diagram-box" style="background-color:#eef4ff;">fact_sales<br>price, freight, revenue</div>', unsafe_allow_html=True)
+
+    with mid_right:
+        st.markdown('<div class="diagram-box">dim_product<br>product_hk, category</div>', unsafe_allow_html=True)
+
+    bottom_left, bottom_center, bottom_right = st.columns(3)
+
+    with bottom_center:
+        st.markdown('<div class="diagram-box">dim_seller<br>seller_hk, city, state</div>', unsafe_allow_html=True)
+
 
 with tab3:
     st.subheader("Sample fact_sales")
-    st.dataframe(fact_sales.head(20), use_container_width=True)
+    st.dataframe(fact_sales.head(20), use_container_width=True, height=420)
 
     st.subheader("Sample dim_customer")
-    st.dataframe(dim_customer.head(20), use_container_width=True)
+    st.dataframe(dim_customer.head(20), use_container_width=True, height=420)
 
     st.subheader("Sample dim_product")
-    st.dataframe(dim_product.head(20), use_container_width=True)
+    st.dataframe(dim_product.head(20), use_container_width=True, height=420)
